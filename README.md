@@ -16,7 +16,7 @@ on how or why you use it. please follow the jurisdiction/rules and guidelines of
 - Atomic creation or replacement of `auth.json`
 - Generated file permissions set to `0600`
 - Configurable container UID:GID
-- Browser login using HTTP Basic Authentication
+- Optional browser login using HTTP Basic Authentication
 - Docker health check
 - Prebuilt AMD64 and ARM64 image from GitHub Container Registry
 
@@ -59,12 +59,6 @@ The supplied `compose.yaml` uses the pinned `v1.0.0` image. Change the tag delib
 Create a new Arcane project and paste the supplied `compose.yaml`.
 
 ### 2. Edit the required values
-
-Change the browser password:
-
-```yaml
-APP_PASSWORD: "change-this-password-before-deploy"
-```
 
 Set your timezone:
 
@@ -128,10 +122,12 @@ Save the supplied Compose configuration as `compose.yaml`.
 
 Edit:
 
-- `APP_PASSWORD`
 - `TZ`
 - `user: "<uid>:<gid>"`
 - The volume source
+
+Optionally configure `APP_USERNAME` and `APP_PASSWORD` to enable browser
+authentication.
 
 For a normal Linux account, find the UID and GID with:
 
@@ -165,6 +161,41 @@ Check status:
 docker compose ps
 docker compose logs -f
 ```
+
+## Authentication
+
+The web interface does not require authentication when `APP_PASSWORD` is not
+set. This is the default in the supplied `compose.yaml`.
+
+To enable HTTP Basic Authentication, explicitly configure a password. You can
+also configure the username, which defaults to `admin` when omitted:
+
+```yaml
+environment:
+  APP_USERNAME: "admin"
+  APP_PASSWORD: "choose-a-strong-password"
+```
+
+Restart or recreate the container after changing the environment. Your browser
+will then prompt for the configured username and password when you open the web
+interface.
+
+To run the web interface without authentication, set `APP_PASSWORD` to `none`:
+
+```yaml
+environment:
+  APP_PASSWORD: "none"
+```
+
+The value is case-insensitive. Omitting `APP_PASSWORD` or setting it to an empty
+value also disables authentication. `APP_USERNAME` is ignored while
+authentication is disabled.
+The `/health` endpoint never requires authentication so that the container
+health check can run.
+
+Disabling authentication exposes the token form and its ability to replace
+`auth.json` to anyone who can reach the service. Only use this mode on a trusted,
+isolated network, and do not publish the port to the internet.
 
 ## Updating
 
@@ -209,7 +240,8 @@ Pre-releases receive their version tag but do not replace `latest`.
 
 ## Security
 
-Read [SECURITY.md](SECURITY.md). Keep this service on a trusted local network and change the default browser password before deployment.
+Read [SECURITY.md](SECURITY.md). Keep this service on a trusted local network.
+Only expose it beyond that network when authentication and HTTPS are configured.
 
 ## License
 
