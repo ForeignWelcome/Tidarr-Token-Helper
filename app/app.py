@@ -16,14 +16,13 @@ from urllib.parse import parse_qs
 APP_HOST = os.environ.get("APP_HOST", "0.0.0.0")
 APP_PORT = int(os.environ.get("APP_PORT", "8080"))
 APP_USERNAME = os.environ.get("APP_USERNAME", "admin")
-APP_PASSWORD = os.environ.get("APP_PASSWORD", "change-this-password")
+APP_PASSWORD = os.environ.get("APP_PASSWORD", "")
 AUTH_OUTPUT_PATH = os.environ.get("AUTH_OUTPUT_PATH", "/output/auth.json")
 STATE_TTL_SECONDS = int(os.environ.get("STATE_TTL_SECONDS", "900"))
 MAX_BODY_BYTES = int(os.environ.get("MAX_BODY_BYTES", "131072"))
 
 STATE = {}
 STATE_LOCK = threading.Lock()
-
 
 def page(title: str, body: str) -> bytes:
     document = f"""<!doctype html>
@@ -140,6 +139,9 @@ def page(title: str, body: str) -> bytes:
 </html>"""
     return document.encode("utf-8")
 
+def authentication_enabled() -> bool:
+    """Return whether the web interface should require HTTP Basic Auth."""
+    return APP_PASSWORD.strip().lower() not in {"", "none"}
 
 def decode_jwt(token: str) -> dict:
     parts = token.split(".")
@@ -236,7 +238,7 @@ class Handler(BaseHTTPRequestHandler):
         )
 
     def authorized(self) -> bool:
-        if not APP_PASSWORD:
+        if not authentication_enabled():
             return True
 
         supplied = self.headers.get("Authorization", "")
@@ -459,6 +461,10 @@ def main():
         f"as UID:GID {os.getuid()}:{os.getgid()}"
     )
     print(f"auth.json output path: {AUTH_OUTPUT_PATH}")
+    print(
+        "HTTP Basic Authentication: "
+        + ("enabled" if authentication_enabled() else "disabled")
+    )
     server = ThreadingHTTPServer((APP_HOST, APP_PORT), Handler)
     server.serve_forever()
 

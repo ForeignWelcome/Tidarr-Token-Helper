@@ -18,9 +18,10 @@ services:
       APP_HOST: "0.0.0.0"
       APP_PORT: "8080"
 
-      # Change this password before deployment.
-      APP_USERNAME: "admin"
-      APP_PASSWORD: "change-this-password-before-deploy"
+      # Authentication is disabled when APP_PASSWORD is not set. To enable
+      # HTTP Basic Authentication, uncomment these lines and choose a password.
+      # APP_USERNAME: "admin"
+      # APP_PASSWORD: "change-this-password-before-deploy"
 
       AUTH_OUTPUT_PATH: "/output/auth.json"
       STATE_TTL_SECONDS: "900"
